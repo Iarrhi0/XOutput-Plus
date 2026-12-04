@@ -1,0 +1,48 @@
+XOutput+ by Iarrhi - version 1.0
+================================
+
+XOutput+ transforme n'importe quelle manette PC (DirectInput) en manette Xbox 360,
+reconnue par presque tous les jeux PC.
+
+AVANT DE LANCER
+- Installer le pilote ViGEmBus (obligatoire, une seule fois) :
+  https://github.com/nefarius/ViGEmBus/releases  -> ViGEmBus_x.x.x_x64_x86_arm64.exe
+- .NET Framework 4.5.2 ou plus (déjà présent sur Windows 10/11).
+- Lancer XOutputPlus.exe. Les réglages sont enregistrés dans settings.json, à côté de l'exe.
+
+CE QUI SE FAIT TOUT SEUL
+- Chaque manette branchée est reconnue (identifiant VID:PID) et reçoit une manette Xbox
+  virtuelle, déjà configurée et démarrée.
+- Configuration : base de plus de 800 modèles connus (SDL). Sinon, schéma générique standard,
+  marqué « À vérifier ».
+- Option « Nouvelles manettes = config de J1 » : une manette du même modèle que J1 reçoit
+  exactement la config de J1 (chaque manette reste un joueur séparé).
+- Manette débranchée : sa manette Xbox s'arrête (la place est libérée). Rebranchée : elle redémarre.
+
+BOUTONS
+- Modifier (sur une manette) : corriger une touche. Le test en direct montre la touche appuyée.
+  « Configuration automatique » dans cette fenêtre = assistant touche par touche.
+- Copier J1 sur toutes : applique la config de J1 aux autres manettes du même modèle.
+- Détecter les manettes : reconfigure les manettes branchées (même celles supprimées à la main).
+- Profils par jeu : ajoute le .exe d'un jeu. Quand le jeu tourne, son profil s'applique ;
+  quand il se ferme, le profil « Défaut » revient.
+  Astuce : lance le jeu, corrige les touches, puis « Enregistrer la configuration » :
+  la correction va dans le profil du jeu.
+- Enregistrer la configuration : sauvegarde dans settings.json.
+
+LIMITES
+- 4 manettes Xbox maximum vues par les jeux (limite de Windows/XInput).
+- Les vraies manettes Xbox ne sont pas touchées (les jeux les lisent déjà).
+- ViGEmBus n'est plus mis à jour par son auteur, mais il fonctionne.
+- Mettre à jour la base de manettes : déposer un fichier gamecontrollerdb.txt (format SDL)
+  à côté de l'exe ; il est prioritaire sur la base intégrée.
+
+EN CAS DE PROBLÈME
+- Une erreur crée crash.txt à côté de l'exe et copie le rapport : il suffit de l'envoyer.
+- Menu Outils > Diagnostics pour vérifier ViGEm et les manettes.
+
+CRÉDITS ET LICENCES
+- XOutput par Ármin Csutorás - https://github.com/csutorasa/XOutput - licence MIT (LICENSE-XOutput.txt).
+- Base de manettes : SDL_GameControllerDB (https://github.com/mdqinc/SDL_GameControllerDB)
+  et SDL2 (https://github.com/libsdl-org/SDL) - licence zlib.
+- Modifications XOutput+ : Iarrhi.
