@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -14,7 +17,10 @@ jobs:
         run: dotnet build XOutput/XOutput.csproj -c Release
 
       - name: Tests
-        run: dotnet test XOutputTests/XOutputTests.csproj -c Release --logger "console;verbosity=normal"
+        shell: pwsh
+        run: |
+          dotnet test XOutputTests/XOutputTests.csproj -c Release --logger "console;verbosity=normal" *>&1 | Tee-Object -FilePath tests.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Package
         shell: pwsh
@@ -25,8 +31,19 @@ jobs:
           Copy-Item LIRE-MOI.txt out/
           Copy-Item LICENSE out/LICENSE-XOutput.txt
           Compress-Archive -Path out/* -DestinationPath XOutputPlus.zip
-          Get-FileHash XOutputPlus.zip -Algorithm SHA256 | Format-List
-          Get-ChildItem out, XOutputPlus.zip | Format-Table Name, Length
+          $h = (Get-FileHash XOutputPlus.zip -Algorithm SHA256).Hash
+          $e = (Get-FileHash out/XOutputPlus.exe -Algorithm SHA256).Hash
+          "XOutputPlus.zip $((Get-Item XOutputPlus.zip).Length) octets SHA-256 $h" | Out-File info.txt
+          "XOutputPlus.exe $((Get-Item out/XOutputPlus.exe).Length) octets SHA-256 $e" | Out-File info.txt -Append
+          Get-Content info.txt
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "v1.0-build${{ github.run_number }}"
+          gh release create $tag XOutputPlus.zip tests.txt info.txt --title "XOutput+ 1.0 (build ${{ github.run_number }})" --notes "Compilation automatique. Voir LIRE-MOI.txt dans le zip." --latest
 
       - uses: actions/upload-artifact@v4
         with:
