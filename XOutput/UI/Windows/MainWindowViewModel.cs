@@ -353,7 +353,7 @@ namespace XOutput.UI.Windows
         }
 
         #region XOutput+
-        public const string PlusVersion = "1.0";
+        public const string PlusVersion = "1.1";
 
         private List<DirectDevice> ConnectedDirectDevices()
         {
@@ -384,12 +384,12 @@ namespace XOutput.UI.Windows
             {
                 return;
             }
-            bool created = false;
+            bool created = MigrateAutoControllers(ConnectedDirectDevices());
             foreach (var device in ConnectedDirectDevices())
             {
                 try
                 {
-                    if (device.IsXInputDevice || settings.IgnoredDevices.Contains(device.UniqueId))
+                    if (device.IsXInputDevice || !device.IsGameController || settings.IgnoredDevices.Contains(device.UniqueId))
                     {
                         continue;
                     }
@@ -432,6 +432,55 @@ namespace XOutput.UI.Windows
             {
                 SaveSettings();
             }
+        }
+
+        /// <summary>
+        /// Removes automatic controllers made for devices that are not gamepads, and rebuilds mappings made by older rules.
+        /// </summary>
+        private bool MigrateAutoControllers(List<DirectDevice> devices)
+        {
+            bool changed = false;
+            foreach (var view in Model.Controllers.ToArray())
+            {
+                try
+                {
+                    var mapper = view.ViewModel.Model.Controller.Mapper;
+                    if (string.IsNullOrEmpty(mapper.AutoDevice))
+                    {
+                        continue;
+                    }
+                    var device = devices.FirstOrDefault(d => d.UniqueId == mapper.AutoDevice);
+                    if (device == null)
+                    {
+                        continue;
+                    }
+                    if (!device.IsGameController || device.IsXInputDevice)
+                    {
+                        RemoveController(view);
+                        settings.IgnoredDevices.Remove(device.UniqueId);
+                        log("XOutput+ : " + device.DisplayName + " n'est pas une manette à convertir, sa manette Xbox virtuelle est supprimée.");
+                        changed = true;
+                        continue;
+                    }
+                    if (mapper.AutoVersion < AutoMapper.Version && mapper.AutoOrigin != AutoMapper.OriginManual)
+                    {
+                        AutoMapper.ApplyDefault(mapper, device);
+                        mapper.Name = NameFor(device, mapper.AutoOrigin);
+                        view.ViewModel.Model.RefreshName();
+                        log("XOutput+ : configuration de " + device.DisplayName + " refaite (sticks corrigés depuis la v1.0).");
+                        changed = true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.Error(ex);
+                }
+            }
+            if (changed)
+            {
+                Controllers.Instance.Update(InputDevices.Instance.GetDevices());
+            }
+            return changed;
         }
 
         /// <summary>

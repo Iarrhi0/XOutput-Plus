@@ -1,4 +1,4 @@
-XOutput+ by Iarrhi - version 1.0
+XOutput+ by Iarrhi - version 1.1
 ================================
 
 XOutput+ transforme n'importe quelle manette PC (DirectInput) en manette Xbox 360,
@@ -13,6 +13,7 @@ AVANT DE LANCER
 CE QUI SE FAIT TOUT SEUL
 - Chaque manette branchée est reconnue (identifiant VID:PID) et reçoit une manette Xbox
   virtuelle, déjà configurée et démarrée.
+- Seules les vraies manettes (joystick/gamepad, 4 boutons ou plus) sont converties.
 - Configuration : base de plus de 800 modèles connus (SDL). Sinon, schéma générique standard,
   marqué « À vérifier ».
 - Option « Nouvelles manettes = config de J1 » : une manette du même modèle que J1 reçoit

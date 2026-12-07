@@ -136,6 +136,37 @@ namespace XOutput.Devices.Input.DirectInput
         private readonly DeviceInstance deviceInstance;
         private readonly Joystick joystick;
         private readonly DirectInputSource[] sources;
+        private readonly List<InputSource> sdlAxes;
+        private readonly List<InputSource> sdlButtons;
+
+        /// <summary>
+        /// XOutput+: axes in SDL order (aN).
+        /// </summary>
+        public IReadOnlyList<InputSource> SdlAxes => sdlAxes;
+        /// <summary>
+        /// XOutput+: buttons in SDL order (bN).
+        /// </summary>
+        public IReadOnlyList<InputSource> SdlButtons => sdlButtons;
+        /// <summary>
+        /// XOutput+: true for gamepads and joysticks, false for other HID devices (laptop buttons, keyboards keys...).
+        /// </summary>
+        public bool IsGameController
+        {
+            get
+            {
+                try
+                {
+                    var type = deviceInstance.Type;
+                    bool gameType = type == DeviceType.Joystick || type == DeviceType.Gamepad || type == DeviceType.FirstPerson
+                        || type == DeviceType.Driving || type == DeviceType.Flight;
+                    return gameType && joystick.Capabilities.ButtonCount >= 4;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+        }
         private readonly DeviceState state;
         private readonly EffectInfo force;
         private readonly List<DirectDeviceForceFeedback> actuators = new List<DirectDeviceForceFeedback>();
@@ -156,8 +187,9 @@ namespace XOutput.Devices.Input.DirectInput
             this.joystick = joystick;
             var buttonObjectInstances = joystick.GetObjects(DeviceObjectTypeFlags.Button).Where(b => b.Usage > 0).OrderBy(b => b.ObjectId.InstanceNumber).Take(128).ToArray();
             var buttons = buttonObjectInstances.Select((b, i) => new DirectInputSource(this, "Button " + b.Usage, InputSourceTypes.Button, b.Offset, state => state.Buttons[i] ? 1 : 0)).ToArray();
-            var axes = GetAxes().OrderBy(a => a.Usage).Take(24).Select(GetAxisSource);
-            var sliders = GetSliders().OrderBy(a => a.Usage).Select(GetSliderSource);
+            var axisObjects = GetAxes();
+            var axes = axisObjects.OrderBy(a => a.Usage).Take(24).Select(GetAxisSource).ToArray();
+            var sliders = GetSliders().OrderBy(a => a.Usage).Select(GetSliderSource).ToArray();
             IEnumerable<DirectInputSource> dpads = new DirectInputSource[0];
             if (joystick.Capabilities.PovCount > 0)
             {
@@ -170,6 +202,14 @@ namespace XOutput.Devices.Input.DirectInput
                     });
             }
             sources = buttons.Concat(axes).Concat(sliders).Concat(dpads).ToArray();
+            // XOutput+: SDL numbers axes X, Y, Z, Rx, Ry, Rz (one per usage), then sliders.
+            sdlAxes = axisObjects.Where(a => a.Usage >= 48).GroupBy(a => a.Usage).OrderBy(g => g.Key)
+                .Select(g => g.OrderBy(a => a.ObjectId.InstanceNumber).First())
+                .Select(a => (InputSource)axes.FirstOrDefault(s => s.Offset == a.Offset))
+                .Where(s => s != null)
+                .Concat(sliders.Cast<InputSource>())
+                .ToList();
+            sdlButtons = buttons.Cast<InputSource>().ToList();
 
             joystick.Properties.AxisMode = DeviceAxisMode.Absolute;
             try

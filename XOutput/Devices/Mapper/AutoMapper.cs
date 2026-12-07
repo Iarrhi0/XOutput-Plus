@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,6 +19,10 @@ namespace XOutput.Devices.Mapper
         public const string OriginCopy = "Copie J1";
         public const string OriginGeneric = "À vérifier";
         public const string OriginManual = "Manuel";
+        /// <summary>
+        /// Version of the mapping rules. 2: SDL axis order and no double inversion of Y axes.
+        /// </summary>
+        public const int Version = 2;
 
         private static readonly ILogger logger = LoggerFactory.GetLogger(typeof(AutoMapper));
 
@@ -54,6 +58,7 @@ namespace XOutput.Devices.Mapper
             var entry = GameControllerDb.Instance.Find(device.VendorId, device.ProductId, device.DisplayName);
             mapper.AutoDevice = device.UniqueId;
             mapper.AutoModel = device.ModelKey;
+            mapper.AutoVersion = Version;
             if (entry != null && Apply(mapper, device, entry.Bindings) >= 6)
             {
                 mapper.AutoOrigin = OriginDatabase;
@@ -95,6 +100,7 @@ namespace XOutput.Devices.Mapper
             target.AutoDevice = device.UniqueId;
             target.AutoModel = device.ModelKey;
             target.AutoOrigin = OriginCopy;
+            target.AutoVersion = Version;
         }
 
         /// <summary>
@@ -135,8 +141,8 @@ namespace XOutput.Devices.Mapper
         /// </summary>
         public static int Apply(InputMapper mapper, DirectDevice device, IDictionary<string, string> bindings)
         {
-            var buttons = device.Sources.Where(s => s.Type == InputSourceTypes.Button).OrderBy(s => s.Offset).ToList();
-            var axes = device.Sources.Where(s => s.IsAxis || s.Type == InputSourceTypes.Slider).OrderBy(s => s.Offset).ToList();
+            var buttons = device.SdlButtons.ToList();
+            var axes = device.SdlAxes.ToList();
             var hats = device.Sources.Where(s => s.Type == InputSourceTypes.Dpad).ToList();
             var mappings = new Dictionary<XInputTypes, MapperDataCollection>();
             int mapped = 0;
@@ -218,11 +224,6 @@ namespace XOutput.Devices.Mapper
             {
                 if (half == '+') { min = 0.5; max = 1; }
                 else if (half == '-') { min = 0.5; max = 0; }
-                if (type == XInputTypes.LY || type == XInputTypes.RY)
-                {
-                    // DirectInput Y axis grows downwards, Xbox Y axis grows upwards.
-                    double t = min; min = max; max = t;
-                }
             }
             else if (type.IsAxis())
             {

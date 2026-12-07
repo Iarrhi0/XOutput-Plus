@@ -41,6 +41,10 @@ namespace XOutput.Devices.Mapper
         /// XOutput+: where the configuration comes from (database, copy of J1, generic layout, manual).
         /// </summary>
         public string AutoOrigin { get; set; }
+        /// <summary>
+        /// XOutput+: version of the automatic mapping rules used (older automatic mappings are rebuilt).
+        /// </summary>
+        public int AutoVersion { get; set; }
 
         private readonly ISet<IInputDevice> inputs = new HashSet<IInputDevice>();
 
